@@ -1,0 +1,159 @@
+-- Swin & Jack | Jailbreak Mega Script
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Безопасное создание GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "SwinMegaCheat"
+gui.ResetOnSpawn = false
+gui.Parent = game:GetService("CoreGui")
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 250, 0, 360)
+Main.Position = UDim2.new(0.5, -125, 0.5, -180)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+Main.Parent = gui
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Title.Text = "Jailbreak | Swin & Jack VIP"
+Title.TextColor3 = Color3.fromRGB(255, 50, 50)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.Parent = Main
+
+-- Переменные
+local GodMode = false
+local SpeedHack = false
+local Fly = false
+local CashVacuum = false
+local KillAura = false
+local AutoRob = false
+
+-- Функция кнопок
+local function CreateToggle(name, yPos, default, callback)
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(0.9, 0, 0, 30)
+    Btn.Position = UDim2.new(0.05, 0, 0, yPos)
+    Btn.BackgroundColor3 = default and Color3.fromRGB(0, 150, 70) or Color3.fromRGB(150, 0, 0)
+    Btn.Text = name .. ": " .. (default and "ON" or "OFF")
+    Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Btn.Font = Enum.Font.SourceSansBold
+    Btn.TextSize = 14
+    Btn.Parent = Main
+    
+    local state = default
+    Btn.MouseButton1Click:Connect(function()
+        state = not state
+        Btn.BackgroundColor3 = state and Color3.fromRGB(0, 150, 70) or Color3.fromRGB(150, 0, 0)
+        Btn.Text = name .. ": " .. (state and "ON" or "OFF")
+        callback(state)
+    end)
+end
+
+-- 1. God Mode (Бессмертие)
+CreateToggle("God Mode", 45, GodMode, function(s) GodMode = s end)
+
+-- 2. Speed Hack (Скорость)
+CreateToggle("Speed Hack", 80, SpeedHack, function(s) 
+    SpeedHack = s 
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = s and 60 or 16
+    end
+end)
+
+-- 3. Fly (Полёт)
+CreateToggle("Fly (Прыжок для вкл)", 115, Fly, function(s) 
+    Fly = s
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local humanoid = char:FindFirstChild("Humanoid")
+    if s and hrp then
+        local bv = Instance.new("BodyVelocity")
+        bv.Name = "SwinFly"
+        bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+        bv.Velocity = Vector3.zero
+        bv.Parent = hrp
+        humanoid.PlatformStand = true
+    else
+        if hrp and hrp:FindFirstChild("SwinFly") then hrp.SwinFly:Destroy() end
+        if humanoid then humanoid.PlatformStand = false end
+    end
+end)
+
+-- 4. Cash Vacuum (Притягивает выпавшие деньги)
+CreateToggle("Cash Vacuum (Сбор денег)", 150, CashVacuum, function(s) CashVacuum = s end)
+
+-- 5. Kill Aura (Авто-арест/Убийство)
+CreateToggle("Auto Arrest / Kill Aura", 185, KillAura, function(s) KillAura = s end)
+
+-- 6. Auto Rob Teleport (Телепорт по точкам)
+CreateToggle("Auto Rob (Телепорт)", 220, AutoRob, function(s) AutoRob = s end)
+
+-- ЛОГИКА СКРИПТА
+task.spawn(function()
+    while task.wait(0.1) do
+        local char = LocalPlayer.Character
+        if char then
+            local humanoid = char:FindFirstChild("Humanoid")
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            
+            -- GodMode
+            if GodMode and humanoid then
+                humanoid.Health = humanoid.MaxHealth
+            end
+            
+            -- SpeedHack
+            if SpeedHack and humanoid then
+                humanoid.WalkSpeed = 60
+            end
+            
+            -- Fly
+            if Fly and hrp and hrp:FindFirstChild("SwinFly") then
+                local moveDir = humanoid.MoveDirection
+                hrp.SwinFly.Velocity = Vector3.new(moveDir.X * 80, (workspace.CurrentCamera.CFrame.LookVector.Y * 80), moveDir.Z * 80)
+            end
+            
+            -- Cash Vacuum
+            if CashVacuum and hrp then
+                for _, v in pairs(workspace:GetChildren()) do
+                    if (v.Name:lower():find("cash") or v.Name:lower():find("money") or v.Name:lower():find("drop")) and v:IsA("BasePart") then
+                        v.CFrame = hrp.CFrame
+                    end
+                end
+            end
+            
+            -- Kill Aura
+            if KillAura and hrp then
+                for _, v in pairs(Players:GetPlayers()) do
+                    if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                        local targetHrp = v.Character.HumanoidRootPart
+                        if (hrp.Position - targetHrp.Position).Magnitude < 20 then
+                            -- Если мы коп - арестовываем, если бандит - стреляем
+                            local tool = char:FindFirstChildWhichIsA("Tool")
+                            if tool then
+                                tool:Activate()
+                            end
+                        end
+                    end
+                end
+            end
+            
+            -- Auto Rob (Плавный телепорт по банкам)
+            if AutoRob and not Fly then
+                local coords = {Vector3.new(-240, 15, -65), Vector3.new(-105, 15, 10), Vector3.new(250, 15, -35)}
+                for _, pos in pairs(coords) do
+                    if not AutoRob then break end
+                    hrp.CFrame = CFrame.new(pos)
+                    task.wait(2)
+                end
+            end
+        end
+    end
+end)
